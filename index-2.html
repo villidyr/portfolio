@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Name — Sketchbook</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --ink:#111111;
+    --gray:#666666;
+    --line:#e5e5e5;
+    --cover:#111111;
+    --cover-ink:#f5f5f0;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; height:100%;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    line-height:1.5;
+    overflow:hidden; /* the whole "site" is one full-screen scene, not a scrolling page */
+  }
+  a{color:inherit; text-decoration:none;}
+  img,video{max-width:100%; display:block;}
+  button{font-family:inherit;}
+
+  /* ================= LANDING ================= */
+  #landing{
+    position:fixed; inset:0;
+    background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:34px;
+    text-align:center;
+    z-index:100;
+    transition:opacity 0.3s ease;
+  }
+  #landing.hidden{
+    opacity:0; visibility:hidden; pointer-events:none;
+  }
+  #landing h1{
+    font-size:clamp(1.8rem, 5vw, 2.6rem);
+    font-weight:600;
+    margin:0;
+  }
+  #landing .menu{
+    list-style:none; margin:0; padding:0;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  #landing .menu button{
+    background:none; border:none; cursor:pointer;
+    font-size:1.05rem; color:var(--ink);
+    padding:8px 4px;
+  }
+  #landing .menu button:hover{color:var(--gray);}
+
+  /* ================= BOOK APP ================= */
+  #bookApp{
+    position:fixed; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px;
+    padding:5vh 4vw;
+    visibility:hidden;
+    opacity:0;
+  }
+  #bookApp.visible{
+    visibility:visible;
+    opacity:1;
+    transition:opacity 0.5s ease;
+  }
+
+  .top-row{
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%; max-width:860px;
+  }
+  .top-row .brand{font-weight:600; font-size:1rem;}
+  .top-row button{
+    background:none; border:none; font-size:0.85rem; color:var(--gray);
+    cursor:pointer; padding:4px;
+  }
+  .top-row button:hover{color:var(--ink);}
+
+  .sketchbook{width:100%; max-width:860px;}
+  .book-stage{
+    display:flex; gap:2px;
+    perspective:2400px;
+    background:var(--line);
+  }
+  .left-page, .right-page{
+    position:relative; flex:1;
+    aspect-ratio:3/4;
+    transform-style:preserve-3d;
+    transition:transform 0.7s cubic-bezier(.45,.05,.35,1);
+  }
+  .left-page{transform-origin:right center;}
+  .right-page{transform-origin:left center;}
+  .face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    border:1px solid var(--line);
+    background:#fff;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .face .art{
+    flex:1; display:flex; align-items:center; justify-content:center;
+    background:#fafafa; color:#999; font-size:0.95rem; text-align:center; padding:16px;
+    gap:8px; flex-direction:column;
+  }
+  .face img, .face video{width:100%; height:100%; object-fit:cover;}
+  .face .cap{
+    padding:10px 14px; font-size:0.85rem; color:var(--gray);
+    border-top:1px solid var(--line);
+  }
+  .face.back{transform:rotateY(180deg);}
+  .static-face{transition:opacity 0.35s ease;}
+
+  /* table of contents styling */
+  .toc-title{font-size:1.6rem; font-weight:600; margin-bottom:10px;}
+  .toc-sub{font-size:0.9rem; color:var(--gray); max-width:220px;}
+  .toc-list{list-style:none; margin:0; padding:0; width:100%;}
+  .toc-list li{border-bottom:1px solid var(--line);}
+  .toc-list button{
+    width:100%; text-align:left; background:none; border:none;
+    padding:14px 4px; font-size:1.05rem; cursor:pointer; color:var(--ink);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .toc-list button:hover{color:var(--gray);}
+
+  /* about page */
+  .about-page p{max-width:280px; font-size:0.95rem; color:var(--gray); padding:0 20px; text-align:left;}
+
+  /* shop page */
+  .shop-page form{display:flex; flex-direction:column; gap:10px; width:100%; max-width:240px; padding:0 20px;}
+  .shop-page input{
+    font-family:inherit; font-size:0.9rem;
+    padding:9px 10px; border:1px solid var(--line);
+  }
+  .shop-page button.submit{
+    font-family:inherit; font-size:0.9rem; font-weight:600;
+    padding:9px 14px; border:1px solid var(--ink);
+    background:var(--ink); color:#fff; cursor:pointer;
+  }
+
+  .book-controls{
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%; max-width:860px;
+  }
+  .book-controls button{
+    font-size:0.9rem; font-weight:600;
+    background:none; border:1px solid var(--ink);
+    padding:8px 16px; cursor:pointer;
+  }
+  .book-controls button:disabled{opacity:0.3; cursor:default;}
+  .book-controls button:not(:disabled):hover{background:var(--ink); color:#fff;}
+  .book-controls .page-count{font-size:0.85rem; color:var(--gray);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline:2px solid #111; outline-offset:2px;
+  }
+
+  @media (max-width:640px){
+    .face .cap{font-size:0.75rem; padding:6px 8px;}
+    .toc-list button{font-size:0.95rem;}
+    #landing h1{font-size:2rem;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landing">
+  <h1>Your Name</h1>
+  <ul class="menu" id="landingMenu"></ul>
+</div>
+
+<!-- ================= OPEN BOOK ================= -->
+<div id="bookApp">
+  <div class="top-row">
+    <span class="brand">Your Name</span>
+    <button id="tocBtn">← Menu</button>
+  </div>
+
+  <div class="sketchbook">
+    <div class="book-stage">
+      <div class="left-page" id="leftPage">
+        <div class="face front static-face" id="leftFront"></div>
+        <div class="face back" id="leftBack"></div>
+      </div>
+      <div class="right-page" id="rightPage">
+        <div class="face front static-face" id="rightFront"></div>
+        <div class="face back" id="rightBack"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="book-controls">
+    <button id="prevBtn">‹ Prev</button>
+    <span class="page-count" id="pageCount"></span>
+    <button id="nextBtn">Next ›</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   EDIT YOUR STUFF HERE.
+
+   Chapters appear in this order in the table of contents, and that's also
+   the order pages flip through. Each chapter is a list of pages.
+
+   PAGE TYPES:
+   - Normal page:  { title: "...", year: "...", mediaType: "image"|"video", src: "file.jpg" or null }
+     Leave src: null until you have a real file — a plain placeholder shows instead.
+   - About page:   { custom: "about", text: "your bio here" }
+   - Shop page:    { custom: "shopForm" }  (renders an email signup box)
+
+   HOW TO ADD A PAGE:
+   Copy an existing entry inside the right chapter's array and edit it.
+   HOW TO ADD A WHOLE NEW CHAPTER:
+   Add its name to chapterOrder, and add a matching array in chapterPages.
+============================================================================ */
+
+const chapterOrder = ["About Me", "Video Works", "Shop", "Ongoing Projects", "Ideas"];
+
+const chapterPages = {
+  "About Me": [
+    { custom: "about", text: "Write a couple of honest sentences about who you are and what you make. Based in [your city]." }
+  ],
+  "Video Works": [
+    { title: "Reel One", year: "2026", mediaType: "video", src: null },
+    { title: "Reel Two", year: "2025", mediaType: "video", src: null }
+  ],
+  "Shop": [
+    { custom: "shopForm" }
+  ],
+  "Ongoing Projects": [
+    { title: "Untitled Project", year: "2026", mediaType: "image", src: null },
+    { title: "Sketch Series", year: "2026", mediaType: "image", src: null }
+  ],
+  "Ideas": [
+    { title: "Idea Doodle 1", year: "2026", mediaType: "image", src: null },
+    { title: "Idea Doodle 2", year: "2026", mediaType: "image", src: null }
+  ]
+};
+
+/* ======================= you don't need to edit below ======================= */
+
+// Flatten chapters into one page list, padding with a blank filler page
+// whenever needed so every chapter always starts on a fresh left-hand page.
+const pages = [];
+const chapterStartIndex = {};
+
+chapterOrder.forEach(chapterName => {
+  if (pages.length % 2 !== 0) {
+    pages.push({ blank: true });
+  }
+  chapterStartIndex[chapterName] = pages.length;
+  chapterPages[chapterName].forEach(p => {
+    pages.push({ ...p, chapter: chapterName });
+  });
+});
+
+let spreadIndex = 0; // 0, 2, 4... = real page spreads (no more in-book "contents" spread)
+
+const landing = document.getElementById('landing');
+const landingMenu = document.getElementById('landingMenu');
+const bookApp = document.getElementById('bookApp');
+const leftPageEl = document.getElementById('leftPage');
+const rightPageEl = document.getElementById('rightPage');
+const leftFront = document.getElementById('leftFront');
+const leftBack = document.getElementById('leftBack');
+const rightFront = document.getElementById('rightFront');
+const rightBack = document.getElementById('rightBack');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const pageCount = document.getElementById('pageCount');
+const tocBtn = document.getElementById('tocBtn');
+
+/* ---------- landing menu ---------- */
+chapterOrder.forEach(name => {
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.textContent = name;
+  btn.addEventListener('click', () => openChapter(chapterStartIndex[name]));
+  li.appendChild(btn);
+  landingMenu.appendChild(li);
+});
+
+function openChapter(target){
+  spreadIndex = target;
+  renderSpread();
+  landing.classList.add('hidden');
+  bookApp.classList.add('visible');
+}
+
+function backToMenu(){
+  bookApp.classList.remove('visible');
+  landing.classList.remove('hidden');
+}
+tocBtn.addEventListener('click', backToMenu);
+
+/* ---------- rendering a single page face ---------- */
+function renderFace(page){
+  if (!page || page.blank) return '<div class="art"></div>';
+
+  if (page.custom === 'about'){
+    return `<div class="art about-page"><p>${page.text}</p></div>`;
+  }
+
+  if (page.custom === 'shopForm'){
+    return `
+      <div class="art shop-page">
+        <div>
+          <strong>Shop — coming soon</strong>
+          <form onsubmit="event.preventDefault(); alert('Thanks — connect this to a real email tool later.');">
+            <input type="email" placeholder="you@email.com" required>
+            <button type="submit" class="submit">Notify me</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  let media = `<span>${page.title}</span>`;
+  if (page.mediaType === 'video'){
+    media = page.src
+      ? `<video src="${page.src}" autoplay loop muted playsinline></video>`
+      : `<span>▶ ${page.title}</span>`;
+  } else if (page.mediaType === 'image' && page.src){
+    media = `<img src="${page.src}" alt="${page.title}">`;
+  }
+
+  return `
+    <div class="art">${media}</div>
+    <div class="cap">${page.title}${page.year ? ' — ' + page.year : ''}</div>
+  `;
+}
+
+/* ---------- normal reading spreads ---------- */
+function renderSpread(){
+  leftFront.innerHTML = renderFace(pages[spreadIndex]);
+  rightFront.innerHTML = renderFace(pages[spreadIndex + 1]);
+  prevBtn.disabled = spreadIndex <= 0;
+  nextBtn.disabled = spreadIndex + 2 >= pages.length;
+  const totalSpreads = Math.ceil(pages.length / 2);
+  const current = Math.floor(spreadIndex / 2) + 1;
+  pageCount.textContent = `${current} / ${totalSpreads}`;
+}
+
+/* ---------- flip through spreads one at a time (Prev / Next) ---------- */
+function flip(direction){
+  const target = spreadIndex + direction * 2;
+  if (target < 0 || target >= pages.length) return;
+
+  if (direction === 1){
+    rightBack.innerHTML = renderFace(pages[target + 1]);
+    rightPageEl.style.transform = 'rotateY(-180deg)';
+    leftFront.style.opacity = '0';
+  } else {
+    leftBack.innerHTML = renderFace(pages[target]);
+    leftPageEl.style.transform = 'rotateY(180deg)';
+    rightFront.style.opacity = '0';
+  }
+
+  const flippingPage = direction === 1 ? rightPageEl : leftPageEl;
+
+  flippingPage.addEventListener('transitionend', function onDone(){
+    flippingPage.removeEventListener('transitionend', onDone);
+    spreadIndex = target;
+    flippingPage.style.transition = 'none';
+    flippingPage.style.transform = 'rotateY(0deg)';
+    renderSpread();
+    leftFront.style.opacity = '1';
+    rightFront.style.opacity = '1';
+    void flippingPage.offsetWidth;
+    flippingPage.style.transition = '';
+  }, { once: true });
+}
+
+prevBtn.addEventListener('click', () => flip(-1));
+nextBtn.addEventListener('click', () => flip(1));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') flip(1);
+  if (e.key === 'ArrowLeft') flip(-1);
+});
+
+</script>
+
+</body>
+</html>
